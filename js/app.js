@@ -441,12 +441,30 @@ if (featuredTrack && carouselViewport && H) {
     requestAnimationFrame(tick);
 }
 
-// --- Shop page rendering + tile & search filtering ---
+// --- Shop page rendering + tile & live search filtering ---
 const shopGrid = document.querySelector("#shop-product-grid");
 const categoryTiles = document.querySelectorAll(".category-tile[data-category-link]");
 const emptyMsg = document.querySelector(".empty-msg");
 const searchInput = document.querySelector("#shop-search");
 const searchClear = document.querySelector("#search-clear");
+const searchResults = document.querySelector("#search-results");
+const searchWrap = document.querySelector(".search-wrap");
+
+const normalizeText = (str) =>
+    String(str || "")
+        .toLowerCase()
+        .replace(/[-_&/]+/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+
+const productMatchesQuery = (product, query) => {
+    if (!query) return true;
+    const tokens = normalizeText(query).split(" ").filter(Boolean);
+    const haystack = normalizeText(
+        `${product.name} ${product.shortDesc} ${product.description} ${product.categoryLabel} ${(product.highlights || []).join(" ")}`
+    );
+    return tokens.every((tok) => haystack.includes(tok));
+};
 
 if (shopGrid && H) {
     shopGrid.innerHTML = PRODUCTS.map((p) => H.renderCard(p)).join("");
@@ -458,37 +476,80 @@ if (shopGrid && H) {
         searchInput.value = searchQuery;
     }
 
-    const applyFilter = () => {
-        const q = searchQuery.toLowerCase();
+    const hideDropdown = () => {
+        if (searchResults) searchResults.hidden = true;
+    };
 
+    const renderDropdown = (matches) => {
+        if (!searchResults) return;
+        if (!searchQuery) {
+            searchResults.hidden = true;
+            searchResults.innerHTML = "";
+            return;
+        }
+
+        if (matches.length === 0) {
+            searchResults.innerHTML = `<p class="search-empty">No items match "${H.escapeHtml(searchQuery)}"</p>`;
+            searchResults.hidden = false;
+            return;
+        }
+
+        searchResults.innerHTML = matches
+            .slice(0, 6)
+            .map(
+                (p) => `
+                <button type="button" class="search-result-item" data-open-id="${p.id}">
+                    ${p.image ? `<img src="${p.image}" alt="" />` : ""}
+                    <span class="search-result-text">
+                        <strong>${H.escapeHtml(p.name)}</strong>
+                        <span class="search-result-meta">${H.escapeHtml(p.categoryLabel)} &middot; $${p.price.toFixed(2)}</span>
+                    </span>
+                </button>
+            `
+            )
+            .join("");
+        searchResults.hidden = false;
+
+        searchResults.querySelectorAll(".search-result-item").forEach((btn) => {
+            btn.addEventListener("click", () => {
+                hideDropdown();
+                const id = btn.dataset.openId;
+                const matchingCard = shopGrid.querySelector(`.product-card[data-product-id="${id}"]`);
+                openProductModal(id, matchingCard);
+            });
+        });
+    };
+
+    const applyFilter = ({ showDropdown = false } = {}) => {
         categoryTiles.forEach((tile) => {
             tile.classList.toggle("active", tile.dataset.categoryLink === activeCategory);
         });
 
         if (searchClear) {
-            searchClear.hidden = q.length === 0;
+            searchClear.hidden = searchQuery.length === 0;
         }
 
-        let visibleCount = 0;
+        const matchedProducts = [];
         shopCards.forEach((card) => {
             const product = PRODUCTS.find((p) => p.id === card.dataset.productId);
             const matchesCategory = activeCategory === "all" || card.dataset.category === activeCategory;
-            const haystack = product
-                ? `${product.name} ${product.shortDesc} ${product.description} ${product.categoryLabel}`.toLowerCase()
-                : "";
-            const matchesSearch = !q || haystack.includes(q);
+            const matchesSearch = product ? productMatchesQuery(product, searchQuery) : true;
             const shouldShow = matchesCategory && matchesSearch;
             card.style.display = shouldShow ? "" : "none";
-            if (shouldShow) visibleCount += 1;
+            if (shouldShow && product) matchedProducts.push(product);
         });
 
         if (emptyMsg) {
-            emptyMsg.hidden = visibleCount > 0;
-            if (visibleCount === 0) {
-                emptyMsg.textContent = q
+            emptyMsg.hidden = matchedProducts.length > 0;
+            if (matchedProducts.length === 0) {
+                emptyMsg.textContent = searchQuery
                     ? `No items match "${searchQuery}" — try another search or tap All.`
                     : "Coming soon — check back shortly!";
             }
+        }
+
+        if (showDropdown) {
+            renderDropdown(matchedProducts);
         }
     };
 
@@ -498,6 +559,7 @@ if (shopGrid && H) {
         tile.addEventListener("click", (event) => {
             event.preventDefault();
             activeCategory = tile.dataset.categoryLink;
+            hideDropdown();
             applyFilter();
             const target = document.querySelector("#products");
             if (target) target.scrollIntoView({ behavior: "smooth" });
@@ -507,7 +569,27 @@ if (shopGrid && H) {
     if (searchInput) {
         searchInput.addEventListener("input", () => {
             searchQuery = searchInput.value.trim();
-            applyFilter();
+            // Always search across ALL categories when typing so active tile never hides matches
+            if (searchQuery) activeCategory = "all";
+            applyFilter({ showDropdown: true });
+        });
+
+        searchInput.addEventListener("focus", () => {
+            if (searchQuery) applyFilter({ showDropdown: true });
+        });
+
+        searchInput.addEventListener("keydown", (event) => {
+            if (event.key === "Enter") {
+                event.preventDefault();
+                searchQuery = searchInput.value.trim();
+                if (searchQuery) activeCategory = "all";
+                hideDropdown();
+                applyFilter();
+                const target = document.querySelector("#products");
+                if (target) target.scrollIntoView({ behavior: "smooth" });
+            } else if (event.key === "Escape") {
+                hideDropdown();
+            }
         });
     }
 
@@ -515,10 +597,17 @@ if (shopGrid && H) {
         searchClear.addEventListener("click", () => {
             searchInput.value = "";
             searchQuery = "";
+            hideDropdown();
             applyFilter();
             searchInput.focus();
         });
     }
+
+    document.addEventListener("click", (event) => {
+        if (searchWrap && !searchWrap.contains(event.target)) {
+            hideDropdown();
+        }
+    });
 
     applyFilter();
 }
