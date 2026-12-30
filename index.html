@@ -2,7 +2,7 @@
 <html lan = "en">
 <head>
     <meta charset="UTF=8" />
-    <meta name="viewport" content = "width+device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>PAPER PALETTE</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />                                                                                                       
@@ -13,20 +13,26 @@
 <body>
     <header>
         <nav>
+            <button type="button" class="menu-toggle" aria-label="Toggle menu" aria-expanded="false" aria-controls="nav-links">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
             <a href="#">PAPER PALETTE</a>
-            <ul>
-
-                <li><a href = "#products">Shop</a></li>
-                <li><a href = "#about">About Us</a></li>
-
-            </ul>
             <button type="button" id="cart-btn">Cart (0)</button>
         </nav>
+        <ul id="nav-links" class="nav-links">
+            <li><a href="#products">Shop</a></li>
+            <li><a href="#about">About Us</a></li>
+        </ul>
     </header>
 
     <main>
         <section id="hero">
-            <h1>Make Every Day a Little More Alive and Creative.</h1>
+            <div class="hero-headline">
+                <h1 class="hero-title">Make Every Day a Little More Alive and Creative.</h1>
+                <div class="hero-title hero-title--spotlight" aria-hidden="true">Make Every Day a Little More Alive and Creative.</div>
+            </div>
             <p>Tactile notebooks, bold inks, and desk tools made to spark ideas.</p>
             <a href="#products">Browse Collection</a>
         </section>
