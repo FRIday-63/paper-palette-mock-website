@@ -410,6 +410,13 @@ section{
 
 .hero-headline.has-spotlight .hero-title{
     cursor: none;
+    touch-action: none;
+}
+
+@media (hover: none){
+    .hero-headline.has-spotlight .hero-title{
+        cursor: auto;
+    }
 }
 
 .hero-title{
@@ -949,27 +956,23 @@ footer {
 .carousel-viewport{
     width: 100%;
     min-width: 0;
-    overflow: hidden;
-    touch-action: pan-y;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-x pan-y;
+    scrollbar-width: none;
     padding: 0.75rem 0 1.25rem;
     -webkit-mask-image: linear-gradient(to right, transparent, black 4%, black 96%, transparent);
     mask-image: linear-gradient(to right, transparent, black 4%, black 96%, transparent);
 }
 
+.carousel-viewport::-webkit-scrollbar{
+    display: none;
+}
+
 .carousel-track{
     display: flex;
     width: max-content;
-    will-change: transform;
-    transform: translate3d(0, 0, 0);
-    animation: carousel-loop 34s linear infinite;
-}
-
-/* Pause on hover only for true hover devices (prevents sticky freeze on mobile touch!) */
-@media (hover: hover) and (pointer: fine){
-    .carousel-viewport:hover .carousel-track,
-    .carousel-viewport:focus-within .carousel-track{
-        animation-play-state: paused;
-    }
 }
 
 .carousel-group{
@@ -982,15 +985,6 @@ footer {
 .carousel-group .product-card{
     width: 280px;
     flex-shrink: 0;
-}
-
-@keyframes carousel-loop{
-    from{
-        transform: translate3d(0, 0, 0);
-    }
-    to{
-        transform: translate3d(-50%, 0, 0);
-    }
 }
 
 /* === Shop 7-tile grid & active tile state === */
@@ -1931,10 +1925,6 @@ html::-webkit-scrollbar-thumb:hover{
     .carousel-viewport{
         -webkit-mask-image: linear-gradient(to right, transparent, black 2%, black 98%, transparent);
         mask-image: linear-gradient(to right, transparent, black 2%, black 98%, transparent);
-    }
-
-    .carousel-track{
-        animation-duration: 24s;
     }
 
     .carousel-group{

@@ -299,6 +299,7 @@ document.addEventListener("click", (event) => {
 
     const card = event.target.closest(".product-card--clickable");
     if (card && card.dataset.productId) {
+        if (window._ppCarouselDragged) return;
         openProductModal(card.dataset.productId, card);
     }
 });
@@ -311,6 +312,7 @@ document.addEventListener("keydown", (event) => {
     if (event.key !== "Enter") return;
     const card = event.target.closest(".product-card--clickable");
     if (card && card.dataset.productId) {
+        if (window._ppCarouselDragged) return;
         openProductModal(card.dataset.productId, card);
     }
 });
@@ -340,12 +342,13 @@ const updateLoginBadge = () => {
 
 updateLoginBadge();
 
-// --- Home Featured infinite carousel ---
+// --- Home Featured infinite carousel (touch-scrollable + smooth auto-loop) ---
 const featuredTrack = document.querySelector("#featured-track");
-if (featuredTrack && H) {
+const carouselViewport = document.querySelector(".carousel-viewport");
+if (featuredTrack && carouselViewport && H) {
     const featured = PRODUCTS.filter((p) => p.featured);
     const groupMarkup = featured.map((p) => H.renderCard(p)).join("");
-    // Duplicate set seamlessly for infinite CSS marquee loop
+    // Duplicate set seamlessly for infinite horizontal loop
     featuredTrack.innerHTML = `
         <div class="carousel-group">${groupMarkup}</div>
         <div class="carousel-group" aria-hidden="true">${groupMarkup}</div>
@@ -353,6 +356,89 @@ if (featuredTrack && H) {
     featuredTrack.querySelectorAll('.carousel-group[aria-hidden="true"] .product-card').forEach((card) => {
         card.setAttribute("tabindex", "-1");
     });
+
+    const firstGroup = featuredTrack.querySelector(".carousel-group");
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let isHovered = false;
+    let isTouching = false;
+    let resumeTimer = null;
+    let floatScroll = 0;
+    let lastTime = 0;
+    let dragStartX = 0;
+    window._ppCarouselDragged = false;
+
+    const getHalfWidth = () => (firstGroup ? firstGroup.getBoundingClientRect().width : 0);
+
+    const wrapScroll = () => {
+        const half = getHalfWidth();
+        if (half <= 0) return;
+        if (carouselViewport.scrollLeft >= half) {
+            carouselViewport.scrollLeft -= half;
+            floatScroll = carouselViewport.scrollLeft;
+        } else if (carouselViewport.scrollLeft < 0) {
+            carouselViewport.scrollLeft += half;
+            floatScroll = carouselViewport.scrollLeft;
+        }
+    };
+
+    const tick = (now) => {
+        if (!lastTime) lastTime = now;
+        const dt = Math.min(64, now - lastTime) / 1000;
+        lastTime = now;
+
+        const half = getHalfWidth();
+        if (!reduced && !isHovered && !isTouching && !activeModal && half > 0) {
+            const speed = window.innerWidth <= 600 ? 32 : 38; // px per second
+            floatScroll += speed * dt;
+            if (floatScroll >= half) floatScroll -= half;
+            carouselViewport.scrollLeft = floatScroll;
+        } else {
+            floatScroll = carouselViewport.scrollLeft;
+        }
+
+        requestAnimationFrame(tick);
+    };
+
+    // Keep desktop mouse hover pause without freezing touch devices
+    if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+        carouselViewport.addEventListener("mouseenter", () => { isHovered = true; });
+        carouselViewport.addEventListener("mouseleave", () => { isHovered = false; });
+    }
+
+    // Native touch swipe support with smooth auto-resume + swipe-vs-tap guard
+    carouselViewport.addEventListener("touchstart", (event) => {
+        isTouching = true;
+        clearTimeout(resumeTimer);
+        window._ppCarouselDragged = false;
+        dragStartX = event.touches[0].clientX;
+    }, { passive: true });
+
+    carouselViewport.addEventListener("touchmove", (event) => {
+        if (Math.abs(event.touches[0].clientX - dragStartX) > 8) {
+            window._ppCarouselDragged = true;
+        }
+        wrapScroll();
+    }, { passive: true });
+
+    const endTouch = () => {
+        clearTimeout(resumeTimer);
+        resumeTimer = setTimeout(() => {
+            wrapScroll();
+            floatScroll = carouselViewport.scrollLeft;
+            isTouching = false;
+            window._ppCarouselDragged = false;
+        }, 1200);
+    };
+
+    carouselViewport.addEventListener("touchend", endTouch, { passive: true });
+    carouselViewport.addEventListener("touchcancel", endTouch, { passive: true });
+
+    // Also allow wrap-around during trackpad/wheel horizontal scroll
+    carouselViewport.addEventListener("scroll", () => {
+        if (isTouching || isHovered) wrapScroll();
+    }, { passive: true });
+
+    requestAnimationFrame(tick);
 }
 
 // --- Shop page rendering + tile & search filtering ---
@@ -662,10 +748,8 @@ const drawStrokes = document.querySelector("#hero-draw-strokes");
 const brushTip = document.querySelector("#hero-brush-tip");
 const SVG_NS = "http://www.w3.org/2000/svg";
 
-// Enable brush-trail hover effect only on devices with a real mouse/pointer
-const canHover = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
-
-if (canHover && heroHeadline && heroTitle && drawMask && drawStrokes && brushTip) {
+// Enable brush-trail on BOTH mouse hover and mobile touch dragging
+if (heroHeadline && heroTitle && drawMask && drawStrokes && brushTip) {
     heroHeadline.classList.add("has-spotlight");
 
     let activePath = null;
@@ -783,22 +867,44 @@ if (canHover && heroHeadline && heroTitle && drawMask && drawStrokes && brushTip
     window.addEventListener("resize", syncMaskSize);
     window.addEventListener("scroll", resetBrushOnScroll, { passive: true });
 
-    heroTitle.addEventListener("mouseenter", (event) => {
-        if (isScrolling) return;
+    let isTouchingHero = false;
+
+    heroTitle.addEventListener("pointerenter", (event) => {
+        if (event.pointerType !== "mouse" || isScrolling) return;
         syncMaskSize();
         finishActivePath();
         moveBrush(event);
     });
 
-    heroTitle.addEventListener("mousemove", (event) => {
-        if (isScrolling) return;
+    heroTitle.addEventListener("pointerdown", (event) => {
+        if (event.pointerType === "mouse") return;
+        isTouchingHero = true;
+        isScrolling = false;
+        syncMaskSize();
+        finishActivePath();
         moveBrush(event);
     });
 
-    heroTitle.addEventListener("mouseleave", () => {
+    heroTitle.addEventListener("pointermove", (event) => {
+        if (event.pointerType === "mouse") {
+            if (isScrolling) return;
+            moveBrush(event);
+        } else if (isTouchingHero) {
+            moveBrush(event);
+        }
+    });
+
+    const endHeroPointer = (event) => {
+        if (event.pointerType !== "mouse") isTouchingHero = false;
         finishActivePath();
         brushTip.setAttribute("r", "0");
         brushTip.style.r = "0px";
+    };
+
+    heroTitle.addEventListener("pointerup", endHeroPointer);
+    heroTitle.addEventListener("pointercancel", endHeroPointer);
+    heroTitle.addEventListener("pointerleave", (event) => {
+        if (event.pointerType === "mouse") endHeroPointer(event);
     });
 }
 
