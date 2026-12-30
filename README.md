@@ -2,11 +2,13 @@
 
 > *"Make Every Day a Little More Alive and Creative."*
 
+**Live Site:** https://friday-63.github.io/paper-palette-mock-website/
+
 A multi-page mock stationery and desk-goods storefront built with plain HTML, CSS, and vanilla JavaScript — designed around a minimal, youthful, cheerful, and organised aesthetic.
 
 ## Credits & AI Disclosure
 
-The **design, visual direction, layout concepts, feature ideas, and brand feel** were created and directed by me. The **programming/code implementation** was written with AI assistance.
+The **design, visual direction & layout concepts** were created and directed by me. The **programming/code implementation** was written with AI assistance.
 
 ## Brand Palette
 
