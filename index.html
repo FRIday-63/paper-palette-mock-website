@@ -1,13 +1,13 @@
 <!DOCTYPE html>
-<html lan = "en">
+<html lang="en">
 <head>
-    <meta charset="UTF=8" />
+    <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>PAPER PALETTE</title>
 
-    <link rel="preconnect" href="https://fonts.googleapis.com" />                                                                                                       
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />                                                                                              
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" /> 
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=DM+Sans:wght@400;500;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="css/styles.css" />
 </head>
 <body>
@@ -18,83 +18,109 @@
                 <span></span>
                 <span></span>
             </button>
-            <a href="#">PAPER PALETTE</a>
-            <button type="button" id="cart-btn">Cart (0)</button>
+            <a href="index.html">PAPER PALETTE</a>
+            <div class="nav-actions">
+                <a href="cart.html" id="cart-btn" class="nav-btn">Cart (0)</a>
+                <a href="auth.html" id="login-btn" class="nav-btn nav-icon-btn" aria-label="Login">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="8" r="4" />
+                        <path d="M5 20a7 7 0 0 1 14 0" />
+                    </svg>
+                </a>
+            </div>
         </nav>
         <ul id="nav-links" class="nav-links">
-            <li><a href="#products">Shop</a></li>
-            <li><a href="#about">About Us</a></li>
+            <li><a href="shop.html">Shop</a></li>
+            <li><a href="contact.html">Contact &amp; Support</a></li>
+            <li><a href="about.html">About Us</a></li>
         </ul>
     </header>
 
     <main>
         <section id="hero">
             <div class="hero-headline">
+                <svg class="hero-mask-svg" aria-hidden="true">
+                    <defs>
+                        <mask id="hero-draw-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="800" height="300">
+                            <rect width="100%" height="100%" fill="black" />
+                            <g id="hero-draw-strokes"></g>
+                            <circle id="hero-brush-tip" cx="0" cy="0" r="0" fill="white" />
+                        </mask>
+                    </defs>
+                </svg>
                 <h1 class="hero-title">Make Every Day a Little More Alive and Creative.</h1>
                 <div class="hero-title hero-title--spotlight" aria-hidden="true">Make Every Day a Little More Alive and Creative.</div>
             </div>
             <p>Tactile notebooks, bold inks, and desk tools made to spark ideas.</p>
-            <a href="#products">Browse Collection</a>
+            <a href="shop.html">Browse Collection</a>
         </section>
 
-        <section id="products">
-            <h2>Featured</h2>
-            <div class="filters">
-                <button type="button" class='filter-btn active' data-filter="all">All</button>
-                <button type="button" class="filter-btn" data-filter="notebooks">Notebooks</button>
-                <button type="button" class="filter-btn" data-filter="pens">Pens</button>
-                <button type="button" class="filter-btn" data-filter="stickers">Stickers</button>
-                <button type="button" class="filter-btn" data-filter="basic">Basic Items</button>
+        <div class="paper-bg">
+            <div class="paper-doodles" aria-hidden="true">
+                <img class="doodle doodle--l1" src="assets/images/doodles/notebook.png" alt="" />
+                <img class="doodle doodle--l2" src="assets/images/doodles/washi.png" alt="" />
+                <img class="doodle doodle--l3" src="assets/images/doodles/pen.png" alt="" />
+                <img class="doodle doodle--l4" src="assets/images/doodles/palette.png" alt="" />
+                <img class="doodle doodle--l5" src="assets/images/doodles/tape.png" alt="" />
+                <img class="doodle doodle--l6" src="assets/images/doodles/scissors.png" alt="" />
+                <img class="doodle doodle--l7" src="assets/images/doodles/pouch.png" alt="" />
+                <img class="doodle doodle--r1" src="assets/images/doodles/pen.png" alt="" />
+                <img class="doodle doodle--r2" src="assets/images/doodles/tape.png" alt="" />
+                <img class="doodle doodle--r3" src="assets/images/doodles/envelope.png" alt="" />
+                <img class="doodle doodle--r4" src="assets/images/doodles/scissors.png" alt="" />
+                <img class="doodle doodle--r5" src="assets/images/doodles/notebook.png" alt="" />
+                <img class="doodle doodle--r6" src="assets/images/doodles/palette.png" alt="" />
+                <img class="doodle doodle--r7" src="assets/images/doodles/envelope.png" alt="" />
             </div>
 
-            <div class="product-grid">
-                <article class="product-card" data-category="notebooks">
-                    <img src="assets/images/Sunlight_dot_grid_journal_on_b89990ed.png" alt="Softcover dot-grid journal in warm cover" />
-                    <h3>Sunlight Dot grid Journal</h3>
-                    <p>160 thick ivory pages that never bleed through.</p>
-                    <p class="price">$16.00</p>
-                    <button type="button" class="add-to-cart" data-id="1" data-name="Sunlit Dot-Grid Journal" data-price="16">Add to cart</button>
-                </article> 
+            <section id="products" class="featured-section">
+                <div class="featured-banner">
+                    <h2>Featured</h2>
+                    <p>Handpicked favorites crafted for everyday writing, planning, and sketching.</p>
+                </div>
 
-                <article class="product-card" data-category="pens">
-                    <img src="assets/images/Five gel pens.png" alt="Set of 5 pens"/>
-                    <h3>Pens</h3>
-                    <p>Five smooth 0.5mm pens in dusty blue, sage, rust, plum, and ink black.</p>
-                    <p class="price">$12.00</p>
-                    <button type="button" class="add-to-cart" data-id="2" data-name="Five gel pens" data-price="12">Add to cart</button>
-                </article>
+                <div class="carousel-viewport" aria-label="Featured products carousel">
+                    <div id="featured-track" class="carousel-track"></div>
+                </div>
+            </section>
 
-                <article class="product-card" data-category="stickers">
-                    <img src="assets/images/stickers.png" alt="Set of stickers"/>
-                    <h3>Sticky notes | Stickers </h3>
-                    <p>Set of Sticky notes and Post-its in different colors</p>
-                    <p class="price">$8.00</p>
-                    <button type="button" class="add-to-cart" data-id="3" data-name="Set of stickers" data-price="8">Add to cart</button>
-                </article>
-
-                <article class="product-card" data-category="basic">
-                    <img src="assets/images/basic.png" alt="Set of basic items"/>
-                    <h3>Pencils | Erasers | Rulers</h3>
-                    <p>Collection of HB pencils, erasers and rulers</p>
-                    <p class="price">$5.00</p>
-                    <button type="button" class="add-to-cart" data-id="4" data-name="Set of basic items" data-price="5">Add to cart</button>
-                </article>
-
-
-
-            </div>
-        </section>
-
-        <section id="about">
-            <h2>About Us</h2>
-            <!--Short story abt us in step 2-->>
-        </section>
+            <section id="shop">
+                <h2>Shop by Category</h2>
+                <div class="category-grid">
+                    <a href="shop.html?category=notebooks" class="category-tile" data-category-link="notebooks">
+                        <img src="assets/images/doodles/notebook.png" alt="" />
+                        <h3>Notebooks</h3>
+                    </a>
+                    <a href="shop.html?category=pens" class="category-tile" data-category-link="pens">
+                        <img src="assets/images/doodles/pen.png" alt="" />
+                        <h3>Pens</h3>
+                    </a>
+                    <a href="shop.html?category=stickers" class="category-tile" data-category-link="stickers">
+                        <img src="assets/images/doodles/washi.png" alt="" />
+                        <h3>Stickers</h3>
+                    </a>
+                    <a href="shop.html?category=basic" class="category-tile" data-category-link="basic">
+                        <img src="assets/images/doodles/scissors.png" alt="" />
+                        <h3>Basic Items</h3>
+                    </a>
+                    <a href="shop.html?category=bags" class="category-tile" data-category-link="bags">
+                        <img src="assets/images/doodles/pouch.png" alt="" />
+                        <h3>Bags</h3>
+                    </a>
+                    <a href="shop.html?category=desk" class="category-tile" data-category-link="desk">
+                        <img src="assets/images/doodles/tape.png" alt="" />
+                        <h3>Desktop Accessories</h3>
+                    </a>
+                </div>
+            </section>
+        </div>
     </main>
 
     <footer>
-        <p>&copy; 2026 Paper Palette</p>
+        <p>&copy; 2026 Paper Palette — Mock storefront for portfolio.</p>
     </footer>
 
+    <script src="js/products.js"></script>
     <script src="js/app.js"></script>
 </body>
 </html>

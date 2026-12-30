@@ -1,82 +1,643 @@
-//grab elements from html
-const filterButtons = document.querySelectorAll(".filter-btn");
-const productCards = document.querySelectorAll(".product-card");
+// Paper Palette — shared interactivity across all pages
+const CART_KEY = "paperPaletteCart";
+const USER_KEY = "paperPaletteUser";
+const PRODUCTS = window.PAPER_PALETTE_PRODUCTS || [];
+const H = window.PPHelpers || null;
 
+// --- Cart helpers (localStorage) ---
+const readCart = () => {
+    try {
+        const parsed = JSON.parse(localStorage.getItem(CART_KEY) || "[]");
+        return Array.isArray(parsed) ? parsed : [];
+    } catch {
+        return [];
+    }
+};
 
-//clicks response
+const writeCart = (items) => {
+    localStorage.setItem(CART_KEY, JSON.stringify(items));
+    updateCartBadge(items);
+};
 
-filterButtons.forEach((button) => {
-    button.addEventListener("click", () => {
-        const selectedFilter = button.dataset.filter;
-        
-        //active highlights
-        filterButtons.forEach((btn) => btn.classList.remove("active"));
-        button.classList.add("active");
+const getCartCount = (items) => items.reduce((sum, item) => sum + (item.qty || 0), 0);
 
-        //Show related cards
-        productCards.forEach((card) => {
-            const cardCategory = card.dataset.category;
-            const shouldShow = selectedFilter === "all" || cardCategory === selectedFilter;
-
-            card.style.display = shouldShow ? "" : "none";
-        });
+const updateCartBadge = (items = readCart()) => {
+    const count = getCartCount(items);
+    document.querySelectorAll("#cart-btn").forEach((btn) => {
+        btn.textContent = `Cart (${count})`;
     });
+};
+
+const addToCart = (id, qty = 1) => {
+    const product = PRODUCTS.find((p) => p.id === String(id));
+    if (!product) return;
+    const cart = readCart();
+    const existing = cart.find((item) => item.id === product.id);
+    if (existing) {
+        existing.qty += qty;
+    } else {
+        cart.push({ id: product.id, qty });
+    }
+    writeCart(cart);
+};
+
+// Always sync navbar Cart badge on load
+updateCartBadge();
+
+// Global click handler for Add to Cart buttons + clickable product cards
+document.addEventListener("click", (event) => {
+    const addBtn = event.target.closest(".add-to-cart");
+    if (addBtn) {
+        event.stopPropagation();
+        event.preventDefault();
+        const id = addBtn.dataset.id;
+        const qtyInput = document.querySelector("#detail-qty");
+        const qty = addBtn.id === "detail-add-btn" && qtyInput ? Math.max(1, parseInt(qtyInput.textContent, 10) || 1) : 1;
+        addToCart(id, qty);
+
+        const orig = addBtn.dataset.origLabel || addBtn.textContent;
+        addBtn.dataset.origLabel = orig;
+        addBtn.textContent = "Added ✓";
+        addBtn.classList.add("is-added");
+        clearTimeout(addBtn._resetTimer);
+        addBtn._resetTimer = setTimeout(() => {
+            addBtn.textContent = orig;
+            addBtn.classList.remove("is-added");
+        }, 1100);
+        return;
+    }
+
+    const card = event.target.closest(".product-card--clickable");
+    if (card && card.dataset.productId) {
+        window.location.href = `product.html?id=${encodeURIComponent(card.dataset.productId)}`;
+    }
 });
 
-// Spotlight circle mask on the hero h1 (charcoal circle + lavender letters inside it)
-const heroHeadline = document.querySelector(".hero-headline");
-const heroTitle = document.querySelector("#hero .hero-title");
+document.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter") return;
+    const card = event.target.closest(".product-card--clickable");
+    if (card && card.dataset.productId) {
+        window.location.href = `product.html?id=${encodeURIComponent(card.dataset.productId)}`;
+    }
+});
 
-if (heroHeadline && heroTitle) {
-    heroHeadline.classList.add("has-spotlight");
+// --- Auth indicator (localStorage mock user) ---
+const readUser = () => {
+    try {
+        return JSON.parse(localStorage.getItem(USER_KEY) || "null");
+    } catch {
+        return null;
+    }
+};
 
-    const moveSpotlight = (event) => {
-        const rect = heroHeadline.getBoundingClientRect();
-        heroHeadline.style.setProperty("--spot-x", `${event.clientX - rect.left}px`);
-        heroHeadline.style.setProperty("--spot-y", `${event.clientY - rect.top}px`);
-    };
-
-    heroTitle.addEventListener("mouseenter", (event) => {
-        moveSpotlight(event);
-        heroHeadline.classList.add("is-active");
+const updateLoginBadge = () => {
+    const user = readUser();
+    document.querySelectorAll("#login-btn").forEach((btn) => {
+        btn.classList.toggle("is-logged-in", Boolean(user));
+        btn.setAttribute("aria-label", user ? `Account (${user.name})` : "Login");
     });
+};
 
-    heroTitle.addEventListener("mousemove", moveSpotlight);
+updateLoginBadge();
 
-    heroTitle.addEventListener("mouseleave", () => {
-        heroHeadline.classList.remove("is-active");
+// --- Home Featured infinite carousel ---
+const featuredTrack = document.querySelector("#featured-track");
+if (featuredTrack && H) {
+    const featured = PRODUCTS.filter((p) => p.featured);
+    const groupMarkup = featured.map((p) => H.renderCard(p)).join("");
+    // Duplicate set seamlessly for infinite CSS marquee loop
+    featuredTrack.innerHTML = `
+        <div class="carousel-group">${groupMarkup}</div>
+        <div class="carousel-group" aria-hidden="true">${groupMarkup}</div>
+    `;
+    featuredTrack.querySelectorAll('.carousel-group[aria-hidden="true"] .product-card').forEach((card) => {
+        card.setAttribute("tabindex", "-1");
     });
 }
 
-// Transparent navbar at the very top of the page, solid cream + menu icon once scrolled down
+// --- Shop page rendering + tile-only filtering ---
+const shopGrid = document.querySelector("#shop-product-grid");
+const categoryTiles = document.querySelectorAll(".category-tile[data-category-link]");
+const emptyMsg = document.querySelector(".empty-msg");
+
+if (shopGrid && H) {
+    shopGrid.innerHTML = PRODUCTS.map((p) => H.renderCard(p)).join("");
+    const shopCards = shopGrid.querySelectorAll(".product-card");
+
+    const applyFilter = (selectedFilter) => {
+        const filter = selectedFilter || "all";
+        categoryTiles.forEach((tile) => {
+            tile.classList.toggle("active", tile.dataset.categoryLink === filter);
+        });
+
+        let visibleCount = 0;
+        shopCards.forEach((card) => {
+            const shouldShow = filter === "all" || card.dataset.category === filter;
+            card.style.display = shouldShow ? "" : "none";
+            if (shouldShow) visibleCount += 1;
+        });
+
+        if (emptyMsg) {
+            emptyMsg.hidden = visibleCount > 0;
+        }
+    };
+
+    categoryTiles.forEach((tile) => {
+        const href = tile.getAttribute("href") || "";
+        if (!href.startsWith("#")) return;
+        tile.addEventListener("click", (event) => {
+            event.preventDefault();
+            applyFilter(tile.dataset.categoryLink);
+            const target = document.querySelector("#products");
+            if (target) target.scrollIntoView({ behavior: "smooth" });
+        });
+    });
+
+    const urlCategory = new URLSearchParams(window.location.search).get("category") || "all";
+    applyFilter(urlCategory);
+}
+
+// --- Product Detail page ---
+const detailContainer = document.querySelector("#product-detail");
+if (detailContainer && H) {
+    const productId = new URLSearchParams(window.location.search).get("id");
+    const product = PRODUCTS.find((p) => p.id === productId) || PRODUCTS[0];
+
+    if (product) {
+        document.title = `${product.name} — PAPER PALETTE`;
+        const savings = Math.max(0, product.oldPrice - product.price);
+        const stars = H.renderStars(product.rating);
+
+        const highlightsHtml = product.highlights
+            .map((h) => `<li>${H.escapeHtml(h)}</li>`)
+            .join("");
+
+        const reviewsHtml = product.reviews
+            .map(
+                (r) => `
+                <article class="review-card">
+                    <div class="review-head">
+                        <strong>${H.escapeHtml(r.author)}</strong>
+                        <span class="review-date">${H.escapeHtml(r.date)}</span>
+                    </div>
+                    <div class="stars" aria-label="${r.rating} out of 5 stars">${H.renderStars(r.rating)}</div>
+                    <p>${H.escapeHtml(r.text)}</p>
+                </article>
+            `
+            )
+            .join("");
+
+        const related = PRODUCTS.filter((p) => p.id !== product.id && p.category === product.category)
+            .concat(PRODUCTS.filter((p) => p.id !== product.id && p.category !== product.category))
+            .slice(0, 4);
+
+        detailContainer.innerHTML = `
+            <a href="shop.html?category=${encodeURIComponent(product.category)}" class="back-link">&larr; Back to ${H.escapeHtml(product.categoryLabel)}</a>
+
+            <div class="detail-layout">
+                <div class="detail-media">
+                    ${H.renderMedia(product, "detail-img")}
+                </div>
+
+                <div class="detail-info">
+                    <span class="detail-cat">${H.escapeHtml(product.categoryLabel)}</span>
+                    <h1>${H.escapeHtml(product.name)}</h1>
+                    <div class="product-meta detail-meta">
+                        <span class="stars" aria-label="${product.rating} out of 5 stars">${stars}</span>
+                        <span class="rating-num">${product.rating.toFixed(1)} (${product.reviewCount} reviews)</span>
+                        <span class="meta-dot" aria-hidden="true">&middot;</span>
+                        <span class="bought-count">${product.bought} bought</span>
+                    </div>
+
+                    <div class="detail-price-row">
+                        <span class="detail-price"><del class="old-price">$${product.oldPrice.toFixed(2)}</del> $${product.price.toFixed(2)}</span>
+                        ${savings > 0 ? `<span class="save-badge">Save $${savings.toFixed(0)}</span>` : ""}
+                    </div>
+
+                    <p class="detail-desc">${H.escapeHtml(product.description)}</p>
+
+                    <ul class="detail-highlights">${highlightsHtml}</ul>
+
+                    <div class="detail-actions">
+                        <div class="qty-control" aria-label="Quantity">
+                            <button type="button" id="qty-minus" aria-label="Decrease quantity">&minus;</button>
+                            <span id="detail-qty">1</span>
+                            <button type="button" id="qty-plus" aria-label="Increase quantity">+</button>
+                        </div>
+                        <button type="button" id="detail-add-btn" class="cta-btn add-to-cart" data-id="${product.id}">Add to Cart</button>
+                    </div>
+                </div>
+            </div>
+
+            <section class="reviews-section">
+                <h2>Customer Reviews</h2>
+                <div class="reviews-grid">${reviewsHtml}</div>
+            </section>
+
+            <section class="related-section">
+                <h2>You Might Also Like</h2>
+                <div class="product-grid">
+                    ${related.map((p) => H.renderCard(p)).join("")}
+                </div>
+            </section>
+        `;
+
+        let qty = 1;
+        const qtyEl = detailContainer.querySelector("#detail-qty");
+        detailContainer.querySelector("#qty-minus")?.addEventListener("click", () => {
+            qty = Math.max(1, qty - 1);
+            qtyEl.textContent = String(qty);
+        });
+        detailContainer.querySelector("#qty-plus")?.addEventListener("click", () => {
+            qty = Math.min(20, qty + 1);
+            qtyEl.textContent = String(qty);
+        });
+    }
+}
+
+// --- Cart page ---
+const cartRoot = document.querySelector("#cart-root");
+if (cartRoot && H) {
+    let checkoutDone = false;
+
+    const renderCartPage = () => {
+        const items = readCart().filter((item) => PRODUCTS.some((p) => p.id === item.id));
+
+        if (checkoutDone) {
+            cartRoot.innerHTML = `
+                <div class="cart-empty">
+                    <h2>Order placed!</h2>
+                    <p>This is a mock storefront — no real payment was charged. Thank you for exploring Paper Palette!</p>
+                    <a href="shop.html" class="cta-btn">Continue Shopping</a>
+                </div>
+            `;
+            return;
+        }
+
+        if (items.length === 0) {
+            cartRoot.innerHTML = `
+                <div class="cart-empty">
+                    <h2>Your cart is empty</h2>
+                    <p>Looks like you haven't picked any paper goods yet.</p>
+                    <a href="shop.html" class="cta-btn">Browse the Shop</a>
+                </div>
+            `;
+            return;
+        }
+
+        let subtotal = 0;
+        const rowsHtml = items
+            .map((entry) => {
+                const p = PRODUCTS.find((prod) => prod.id === entry.id);
+                const lineTotal = p.price * entry.qty;
+                subtotal += lineTotal;
+                return `
+                    <article class="cart-item" data-id="${p.id}">
+                        <a href="product.html?id=${encodeURIComponent(p.id)}" class="cart-item-media">
+                            ${H.renderMedia(p, "cart-thumb")}
+                        </a>
+                        <div class="cart-item-info">
+                            <a href="product.html?id=${encodeURIComponent(p.id)}"><h3>${H.escapeHtml(p.name)}</h3></a>
+                            <p class="cart-unit"><del class="old-price">$${p.oldPrice.toFixed(2)}</del> $${p.price.toFixed(2)} each</p>
+                            <div class="cart-item-controls">
+                                <div class="qty-control qty-control--sm">
+                                    <button type="button" class="cart-dec" data-id="${p.id}" aria-label="Decrease quantity">&minus;</button>
+                                    <span>${entry.qty}</span>
+                                    <button type="button" class="cart-inc" data-id="${p.id}" aria-label="Increase quantity">+</button>
+                                </div>
+                                <button type="button" class="cart-remove" data-id="${p.id}">Remove</button>
+                            </div>
+                        </div>
+                        <div class="cart-item-total">$${lineTotal.toFixed(2)}</div>
+                    </article>
+                `;
+            })
+            .join("");
+
+        const shipping = subtotal >= 35 ? 0 : 4.99;
+        const total = subtotal + shipping;
+
+        cartRoot.innerHTML = `
+            <div class="cart-layout">
+                <div class="cart-list">${rowsHtml}</div>
+                <aside class="cart-summary">
+                    <h2>Order Summary</h2>
+                    <div class="summary-row"><span>Subtotal</span><span>$${subtotal.toFixed(2)}</span></div>
+                    <div class="summary-row"><span>Shipping</span><span>${shipping === 0 ? "Free" : `$${shipping.toFixed(2)}`}</span></div>
+                    ${shipping > 0 ? `<p class="free-ship-note">Add $${(35 - subtotal).toFixed(2)} more for free shipping.</p>` : `<p class="free-ship-note">You unlocked free shipping!</p>`}
+                    <div class="summary-row summary-total"><span>Total</span><span>$${total.toFixed(2)}</span></div>
+                    <button type="button" id="checkout-btn" class="cta-btn summary-cta">Checkout (Demo)</button>
+                    <button type="button" id="clear-cart-btn" class="cart-clear-btn">Clear Cart</button>
+                    <p class="mock-note">Mock checkout — no real payment or order is processed.</p>
+                </aside>
+            </div>
+        `;
+
+        cartRoot.querySelectorAll(".cart-inc").forEach((btn) => {
+            btn.addEventListener("click", () => {
+                const cart = readCart();
+                const it = cart.find((x) => x.id === btn.dataset.id);
+                if (it) it.qty += 1;
+                writeCart(cart);
+                renderCartPage();
+            });
+        });
+
+        cartRoot.querySelectorAll(".cart-dec").forEach((btn) => {
+            btn.addEventListener("click", () => {
+                let cart = readCart();
+                const it = cart.find((x) => x.id === btn.dataset.id);
+                if (it) {
+                    it.qty -= 1;
+                    if (it.qty <= 0) cart = cart.filter((x) => x.id !== btn.dataset.id);
+                }
+                writeCart(cart);
+                renderCartPage();
+            });
+        });
+
+        cartRoot.querySelectorAll(".cart-remove").forEach((btn) => {
+            btn.addEventListener("click", () => {
+                const cart = readCart().filter((x) => x.id !== btn.dataset.id);
+                writeCart(cart);
+                renderCartPage();
+            });
+        });
+
+        cartRoot.querySelector("#clear-cart-btn")?.addEventListener("click", () => {
+            writeCart([]);
+            renderCartPage();
+        });
+
+        cartRoot.querySelector("#checkout-btn")?.addEventListener("click", () => {
+            checkoutDone = true;
+            writeCart([]);
+            renderCartPage();
+        });
+    };
+
+    renderCartPage();
+}
+
+// --- Mock Login / Register page ---
+const authRoot = document.querySelector("#auth-root");
+if (authRoot) {
+    let mode = "login";
+
+    const renderAuth = () => {
+        const user = readUser();
+        if (user) {
+            authRoot.innerHTML = `
+                <div class="auth-card">
+                    <h2>Welcome back, ${H ? H.escapeHtml(user.name) : user.name}!</h2>
+                    <p>You're signed in as <strong>${H ? H.escapeHtml(user.email) : user.email}</strong> (mock account stored only in your browser).</p>
+                    <div class="auth-actions">
+                        <a href="shop.html" class="cta-btn">Go to Shop</a>
+                        <a href="cart.html" class="auth-secondary-btn">View Cart</a>
+                    </div>
+                    <button type="button" id="logout-btn" class="cart-clear-btn">Sign Out</button>
+                </div>
+            `;
+            authRoot.querySelector("#logout-btn")?.addEventListener("click", () => {
+                localStorage.removeItem(USER_KEY);
+                updateLoginBadge();
+                renderAuth();
+            });
+            return;
+        }
+
+        authRoot.innerHTML = `
+            <div class="auth-card">
+                <div class="auth-tabs" role="tablist">
+                    <button type="button" class="auth-tab ${mode === "login" ? "active" : ""}" data-mode="login">Sign In</button>
+                    <button type="button" class="auth-tab ${mode === "register" ? "active" : ""}" data-mode="register">Create Account</button>
+                </div>
+
+                <form id="auth-form" class="contact-form">
+                    ${
+                        mode === "register"
+                            ? `<div class="form-row">
+                                <label for="auth-name">Full Name</label>
+                                <input id="auth-name" type="text" placeholder="Your name" required />
+                            </div>`
+                            : ""
+                    }
+                    <div class="form-row">
+                        <label for="auth-email">Email</label>
+                        <input id="auth-email" type="email" placeholder="you@example.com" required />
+                    </div>
+                    <div class="form-row">
+                        <label for="auth-password">Password</label>
+                        <input id="auth-password" type="password" placeholder="Enter any password (mock)" minlength="4" required />
+                    </div>
+                    <button type="submit" class="cta-btn">${mode === "login" ? "Sign In" : "Create Account"}</button>
+                </form>
+                <p class="mock-note">Demo authentication only — nothing leaves your browser.</p>
+            </div>
+        `;
+
+        authRoot.querySelectorAll(".auth-tab").forEach((tab) => {
+            tab.addEventListener("click", () => {
+                mode = tab.dataset.mode;
+                renderAuth();
+            });
+        });
+
+        authRoot.querySelector("#auth-form")?.addEventListener("submit", (event) => {
+            event.preventDefault();
+            const email = authRoot.querySelector("#auth-email").value.trim();
+            const nameInput = authRoot.querySelector("#auth-name");
+            const fallbackName = email.split("@")[0] || "Friend";
+            const name = nameInput ? nameInput.value.trim() || fallbackName : fallbackName;
+
+            localStorage.setItem(USER_KEY, JSON.stringify({ name, email }));
+            updateLoginBadge();
+            renderAuth();
+        });
+    };
+
+    renderAuth();
+}
+
+// --- Smooth round brush-trail spotlight mask on the hero h1 (one single SVG <path> per stroke) ---
+const heroHeadline = document.querySelector(".hero-headline");
+const heroTitle = document.querySelector("#hero .hero-title");
+const drawMask = document.querySelector("#hero-draw-mask");
+const drawStrokes = document.querySelector("#hero-draw-strokes");
+const brushTip = document.querySelector("#hero-brush-tip");
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+if (heroHeadline && heroTitle && drawMask && drawStrokes && brushTip) {
+    heroHeadline.classList.add("has-spotlight");
+
+    let activePath = null;
+    let activeD = "";
+    let lastPoint = null;
+    let idleTimer = null;
+    const getRadius = () => Math.min(33, Math.max(25, window.innerWidth * 0.02 + 7));
+
+    const syncMaskSize = () => {
+        const rect = heroHeadline.getBoundingClientRect();
+        drawMask.setAttribute("width", String(Math.ceil(rect.width)));
+        drawMask.setAttribute("height", String(Math.ceil(rect.height)));
+    };
+
+    const fadePath = (path) => {
+        if (!path) return;
+        const anim = path.animate(
+            [
+                { opacity: 1, offset: 0 },
+                { opacity: 1, offset: 0.72 },
+                { opacity: 0, offset: 1 }
+            ],
+            { duration: 2400, easing: "ease-out", fill: "forwards" }
+        );
+        anim.onfinish = () => path.remove();
+    };
+
+    const finishActivePath = () => {
+        clearTimeout(idleTimer);
+        idleTimer = null;
+        if (!activePath) return;
+        const pathToFade = activePath;
+        activePath = null;
+        activeD = "";
+        lastPoint = null;
+        fadePath(pathToFade);
+    };
+
+    const startPath = (x, y, diameter) => {
+        activePath = document.createElementNS(SVG_NS, "path");
+        activePath.setAttribute("fill", "none");
+        activePath.setAttribute("stroke", "white");
+        activePath.setAttribute("stroke-linecap", "round");
+        activePath.setAttribute("stroke-linejoin", "round");
+        activePath.setAttribute("stroke-width", String(diameter));
+        activeD = `M ${x} ${y} L ${x} ${y}`;
+        activePath.setAttribute("d", activeD);
+        drawStrokes.appendChild(activePath);
+    };
+
+    const moveBrush = (event) => {
+        const rect = heroHeadline.getBoundingClientRect();
+        const x = event.clientX - rect.left;
+        const y = event.clientY - rect.top;
+        const radius = getRadius();
+
+        brushTip.setAttribute("cx", x);
+        brushTip.setAttribute("cy", y);
+        brushTip.setAttribute("r", radius);
+        brushTip.style.r = `${radius}px`;
+
+        if (!activePath) {
+            startPath(x, y, radius * 2);
+            lastPoint = { x, y };
+        } else {
+            const dist = Math.hypot(x - lastPoint.x, y - lastPoint.y);
+            if (dist >= 1.5) {
+                activeD += ` L ${x} ${y}`;
+                activePath.setAttribute("d", activeD);
+                lastPoint = { x, y };
+            }
+        }
+
+        clearTimeout(idleTimer);
+        idleTimer = setTimeout(finishActivePath, 1000);
+    };
+
+    let isScrolling = false;
+    let scrollTimer = null;
+
+    const fadeOutAllStrokes = () => {
+        drawStrokes.querySelectorAll("path").forEach((path) => {
+            if (path.dataset.clearing) return;
+            path.dataset.clearing = "true";
+            const currentOpacity = getComputedStyle(path).opacity;
+            path.getAnimations().forEach((a) => a.cancel());
+            const anim = path.animate(
+                [{ opacity: currentOpacity }, { opacity: 0 }],
+                { duration: 280, easing: "ease-out", fill: "forwards" }
+            );
+            anim.onfinish = () => path.remove();
+        });
+    };
+
+    const resetBrushOnScroll = () => {
+        if (!isScrolling) {
+            isScrolling = true;
+            clearTimeout(idleTimer);
+            idleTimer = null;
+            activePath = null;
+            activeD = "";
+            lastPoint = null;
+            fadeOutAllStrokes();
+            brushTip.setAttribute("r", "0");
+            brushTip.style.r = "0px";
+        }
+
+        clearTimeout(scrollTimer);
+        scrollTimer = setTimeout(() => {
+            isScrolling = false;
+        }, 180);
+    };
+
+    syncMaskSize();
+    window.addEventListener("resize", syncMaskSize);
+    window.addEventListener("scroll", resetBrushOnScroll, { passive: true });
+
+    heroTitle.addEventListener("mouseenter", (event) => {
+        if (isScrolling) return;
+        syncMaskSize();
+        finishActivePath();
+        moveBrush(event);
+    });
+
+    heroTitle.addEventListener("mousemove", (event) => {
+        if (isScrolling) return;
+        moveBrush(event);
+    });
+
+    heroTitle.addEventListener("mouseleave", () => {
+        finishActivePath();
+        brushTip.setAttribute("r", "0");
+        brushTip.style.r = "0px";
+    });
+}
+
+// --- Transparent navbar on home top, solid cream + slide-out drawer when scrolled or on subpages ---
 const header = document.querySelector("header");
 const menuToggle = document.querySelector(".menu-toggle");
 const navLinks = document.querySelector("#nav-links");
 
 if (header) {
+    const isSubpage = header.classList.contains("subpage-header");
+
     const closeMenu = () => {
         header.classList.remove("menu-open");
         if (menuToggle) menuToggle.setAttribute("aria-expanded", "false");
     };
 
-    let wasTop = null;
+    if (isSubpage) {
+        header.classList.add("drawer-ready");
+    } else {
+        let wasTop = null;
 
-    const updateHeader = () => {
-        const isTop = window.scrollY <= 10;
-        if (isTop === wasTop) return;
-        wasTop = isTop;
+        const updateHeader = () => {
+            const isTop = window.scrollY <= 10;
+            if (isTop === wasTop) return;
+            wasTop = isTop;
 
-        header.classList.remove("drawer-ready");
-        header.classList.toggle("is-top", isTop);
-        if (isTop) closeMenu();
+            header.classList.remove("drawer-ready");
+            header.classList.toggle("is-top", isTop);
+            if (isTop) closeMenu();
 
-        // Flush layout so toggling top/scrolled never flashes the cream drawer
-        void header.offsetWidth;
-        if (!isTop) header.classList.add("drawer-ready");
-    };
+            void header.offsetWidth;
+            if (!isTop) header.classList.add("drawer-ready");
+        };
 
-    updateHeader();
-    window.addEventListener("scroll", updateHeader, { passive: true });
+        updateHeader();
+        window.addEventListener("scroll", updateHeader, { passive: true });
+    }
 
     if (menuToggle && navLinks) {
         menuToggle.addEventListener("click", () => {
@@ -92,4 +653,17 @@ if (header) {
             if (!header.contains(event.target)) closeMenu();
         });
     }
+}
+
+// --- Mock contact form confirmation ---
+const contactForm = document.querySelector("#contact-form");
+const formStatus = document.querySelector("#form-status");
+
+if (contactForm && formStatus) {
+    contactForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        formStatus.textContent = "Note received! This is a mock storefront, so no message was actually sent — thanks for trying it out.";
+        formStatus.hidden = false;
+        contactForm.reset();
+    });
 }
