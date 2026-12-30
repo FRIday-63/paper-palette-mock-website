@@ -662,7 +662,10 @@ const drawStrokes = document.querySelector("#hero-draw-strokes");
 const brushTip = document.querySelector("#hero-brush-tip");
 const SVG_NS = "http://www.w3.org/2000/svg";
 
-if (heroHeadline && heroTitle && drawMask && drawStrokes && brushTip) {
+// Enable brush-trail hover effect only on devices with a real mouse/pointer
+const canHover = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+
+if (canHover && heroHeadline && heroTitle && drawMask && drawStrokes && brushTip) {
     heroHeadline.classList.add("has-spotlight");
 
     let activePath = null;

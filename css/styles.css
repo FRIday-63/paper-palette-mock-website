@@ -25,9 +25,11 @@
 
 html{
     scroll-behavior: smooth;
+    overflow-x: clip;
 }
 
 body{
+    overflow-x: clip;
     background-color: var(--bg);
     color:var(--ink);
     font-family: var(--font-body);
@@ -942,6 +944,8 @@ footer {
 }
 
 .carousel-viewport{
+    width: 100%;
+    min-width: 0;
     overflow: hidden;
     padding: 0.75rem 0 1.25rem;
     -webkit-mask-image: linear-gradient(to right, transparent, black 4%, black 96%, transparent);
@@ -951,18 +955,24 @@ footer {
 .carousel-track{
     display: flex;
     width: max-content;
+    will-change: transform;
+    transform: translate3d(0, 0, 0);
     animation: carousel-loop 34s linear infinite;
 }
 
-.carousel-viewport:hover .carousel-track,
-.carousel-viewport:focus-within .carousel-track{
-    animation-play-state: paused;
+/* Pause on hover only for true hover devices (prevents sticky freeze on mobile touch!) */
+@media (hover: hover) and (pointer: fine){
+    .carousel-viewport:hover .carousel-track,
+    .carousel-viewport:focus-within .carousel-track{
+        animation-play-state: paused;
+    }
 }
 
 .carousel-group{
     display: flex;
     gap: 1.5rem;
     padding-right: 1.5rem;
+    flex-shrink: 0;
 }
 
 .carousel-group .product-card{
@@ -972,10 +982,10 @@ footer {
 
 @keyframes carousel-loop{
     from{
-        transform: translateX(0);
+        transform: translate3d(0, 0, 0);
     }
     to{
-        transform: translateX(-50%);
+        transform: translate3d(-50%, 0, 0);
     }
 }
 
@@ -1785,4 +1795,139 @@ html::-webkit-scrollbar-thumb:hover{
 
 .search-clear:hover{
     background-color: var(--lavender);
+}
+
+/* === Mobile Audit Fixes (nav fit, edge-to-edge carousel, touch safety) === */
+@media (max-width: 600px){
+    nav{
+        padding: 0.75rem 0.75rem;
+        grid-template-columns: auto 1fr auto;
+        gap: 0.45rem;
+    }
+
+    .menu-toggle{
+        width: 34px;
+        height: 34px;
+        padding: 5px;
+    }
+
+    nav > a{
+        font-size: clamp(0.86rem, 3.8vw, 1.05rem);
+        letter-spacing: 0.02em;
+    }
+
+    .nav-actions{
+        gap: 0.35rem;
+    }
+
+    .nav-btn{
+        height: 32px;
+        padding: 0 0.65rem;
+        font-size: 0.78rem;
+    }
+
+    .nav-icon-btn{
+        width: 32px;
+        height: 32px;
+        padding: 0;
+    }
+
+    .nav-icon-btn svg{
+        width: 17px;
+        height: 17px;
+    }
+
+    header.is-top .nav-links{
+        top: calc(100% + 0.35rem);
+        left: 0.75rem;
+        right: 0.75rem;
+        flex-direction: row;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 0.5rem 1.1rem;
+    }
+
+    header.is-top .nav-links a{
+        font-size: 0.9rem;
+    }
+
+    .subpage-main{
+        padding-top: 66px;
+    }
+
+    #hero{
+        padding: 8.5rem 1rem 3rem;
+    }
+
+    .featured-section{
+        padding-left: 0;
+        padding-right: 0;
+        padding-top: 2.5rem;
+    }
+
+    .featured-banner{
+        margin: 0 1rem 1.75rem;
+        padding: 2.75rem 1.25rem;
+    }
+
+    .carousel-viewport{
+        -webkit-mask-image: linear-gradient(to right, transparent, black 2.5%, black 97.5%, transparent);
+        mask-image: linear-gradient(to right, transparent, black 2.5%, black 97.5%, transparent);
+    }
+
+    .carousel-track{
+        animation-duration: 24s;
+    }
+
+    .carousel-group{
+        gap: 1rem;
+        padding-right: 1rem;
+    }
+
+    .carousel-group .product-card{
+        width: 225px;
+    }
+
+    .product-modal-sheet{
+        -webkit-overflow-scrolling: touch;
+    }
+
+    #products,
+    #shop,
+    #about,
+    #contact{
+        scroll-margin-top: 68px;
+    }
+
+    .page-hero{
+        padding: 2.25rem 1rem 1rem;
+    }
+
+    .search-bar{
+        margin-top: 1.25rem;
+    }
+}
+
+/* Remove sticky hover lift/zoom on touch-only screens */
+@media (hover: none){
+    .product-card:hover{
+        transform: none;
+        box-shadow: none;
+    }
+
+    .product-card:hover img{
+        transform: none;
+    }
+
+    .category-tile:hover{
+        transform: none;
+    }
+
+    .category-tile:hover img{
+        transform: none;
+    }
+
+    .hero-headline.has-spotlight .hero-title{
+        cursor: auto;
+    }
 }
