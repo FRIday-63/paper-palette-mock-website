@@ -355,30 +355,54 @@ if (featuredTrack && H) {
     });
 }
 
-// --- Shop page rendering + tile-only filtering ---
+// --- Shop page rendering + tile & search filtering ---
 const shopGrid = document.querySelector("#shop-product-grid");
 const categoryTiles = document.querySelectorAll(".category-tile[data-category-link]");
 const emptyMsg = document.querySelector(".empty-msg");
+const searchInput = document.querySelector("#shop-search");
+const searchClear = document.querySelector("#search-clear");
 
 if (shopGrid && H) {
     shopGrid.innerHTML = PRODUCTS.map((p) => H.renderCard(p)).join("");
     const shopCards = shopGrid.querySelectorAll(".product-card");
+    let activeCategory = new URLSearchParams(window.location.search).get("category") || "all";
+    let searchQuery = (new URLSearchParams(window.location.search).get("q") || "").trim();
 
-    const applyFilter = (selectedFilter) => {
-        const filter = selectedFilter || "all";
+    if (searchInput && searchQuery) {
+        searchInput.value = searchQuery;
+    }
+
+    const applyFilter = () => {
+        const q = searchQuery.toLowerCase();
+
         categoryTiles.forEach((tile) => {
-            tile.classList.toggle("active", tile.dataset.categoryLink === filter);
+            tile.classList.toggle("active", tile.dataset.categoryLink === activeCategory);
         });
+
+        if (searchClear) {
+            searchClear.hidden = q.length === 0;
+        }
 
         let visibleCount = 0;
         shopCards.forEach((card) => {
-            const shouldShow = filter === "all" || card.dataset.category === filter;
+            const product = PRODUCTS.find((p) => p.id === card.dataset.productId);
+            const matchesCategory = activeCategory === "all" || card.dataset.category === activeCategory;
+            const haystack = product
+                ? `${product.name} ${product.shortDesc} ${product.description} ${product.categoryLabel}`.toLowerCase()
+                : "";
+            const matchesSearch = !q || haystack.includes(q);
+            const shouldShow = matchesCategory && matchesSearch;
             card.style.display = shouldShow ? "" : "none";
             if (shouldShow) visibleCount += 1;
         });
 
         if (emptyMsg) {
             emptyMsg.hidden = visibleCount > 0;
+            if (visibleCount === 0) {
+                emptyMsg.textContent = q
+                    ? `No items match "${searchQuery}" — try another search or tap All.`
+                    : "Coming soon — check back shortly!";
+            }
         }
     };
 
@@ -387,14 +411,30 @@ if (shopGrid && H) {
         if (!href.startsWith("#")) return;
         tile.addEventListener("click", (event) => {
             event.preventDefault();
-            applyFilter(tile.dataset.categoryLink);
+            activeCategory = tile.dataset.categoryLink;
+            applyFilter();
             const target = document.querySelector("#products");
             if (target) target.scrollIntoView({ behavior: "smooth" });
         });
     });
 
-    const urlCategory = new URLSearchParams(window.location.search).get("category") || "all";
-    applyFilter(urlCategory);
+    if (searchInput) {
+        searchInput.addEventListener("input", () => {
+            searchQuery = searchInput.value.trim();
+            applyFilter();
+        });
+    }
+
+    if (searchClear && searchInput) {
+        searchClear.addEventListener("click", () => {
+            searchInput.value = "";
+            searchQuery = "";
+            applyFilter();
+            searchInput.focus();
+        });
+    }
+
+    applyFilter();
 }
 
 // --- Standalone Product Detail page (product.html?id=...) ---

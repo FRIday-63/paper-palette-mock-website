@@ -118,8 +118,7 @@ window.PAPER_PALETTE_PRODUCTS = [
         rating: 4.8,
         reviewCount: 41,
         bought: 210,
-        image: "",
-        alt: "Canvas everyday tote bag",
+        image: "assets/images/Canvas_tote_bag_laid_flat_6c518cb1.png",
         featured: false,
         reviews: [
             { author: "Tara B.", rating: 5, date: "Dec 2026", text: "Sturdy enough for textbooks without losing its clean minimalist shape." },
@@ -143,8 +142,7 @@ window.PAPER_PALETTE_PRODUCTS = [
         rating: 4.9,
         reviewCount: 53,
         bought: 295,
-        image: "",
-        alt: "Zipper linen pencil pouch",
+        image: "assets/images/Zipper_linen_pencil_pouch_on_8f616e25.png",
         featured: false,
         reviews: [
             { author: "Hana K.", rating: 5, date: "Dec 2026", text: "Surprisingly roomy and sits flat on my desk like a little tray." },
@@ -168,8 +166,7 @@ window.PAPER_PALETTE_PRODUCTS = [
         rating: 4.7,
         reviewCount: 29,
         bought: 142,
-        image: "",
-        alt: "Crossbody book satchel",
+        image: "assets/images/Crossbody_book_satchel_on_tablec%E2%80%A6_3d61d233.png",
         featured: false,
         reviews: [
             { author: "Kiran N.", rating: 5, date: "Dec 2026", text: "My go-to bag for coffee shop sketching sessions." }
@@ -192,8 +189,7 @@ window.PAPER_PALETTE_PRODUCTS = [
         rating: 4.8,
         reviewCount: 37,
         bought: 188,
-        image: "",
-        alt: "Walnut tape dispenser",
+        image: "assets/images/Walnut_tape_dispenser_on_linen_6a9b9635.png",
         featured: false,
         reviews: [
             { author: "Claire V.", rating: 5, date: "Nov 2026", text: "Heavy enough for one-handed tears and looks beautiful next to my monitor." }
@@ -216,8 +212,7 @@ window.PAPER_PALETTE_PRODUCTS = [
         rating: 4.9,
         reviewCount: 44,
         bought: 234,
-        image: "",
-        alt: "Ceramic pen cup and tray",
+        image: "assets/images/Ceramic_pen_cup_and_tray_a0cce8d3.png",
         featured: false,
         reviews: [
             { author: "Riya M.", rating: 5, date: "Dec 2026", text: "Instantly made my study desk feel calmer and more put together." }
@@ -229,9 +224,9 @@ window.PAPER_PALETTE_PRODUCTS = [
         category: "desk",
         categoryLabel: "Desktop Accessories",
         shortDesc: "Modular multi-slot caddy for sticky notes, rulers, and cards.",
-        description: "Five thoughtfully proportioned compartments keep notes, notebooks, highlighters, and chargers neatly visible without visual clutter. Wipe-clean rounded edges fit effortlessly on tight shelves.",
+        description: "Six thoughtfully proportioned compartments keep notes, notebooks, highlighters, and chargers neatly visible without visual clutter. Wipe-clean rounded edges fit effortlessly on tight shelves.",
         highlights: [
-            "5 tiered compartments for easy sorting",
+            "6 tiered compartments for easy sorting",
             "Subtle frosted cream tint",
             "Compact footprint for small desks"
         ],
@@ -240,8 +235,7 @@ window.PAPER_PALETTE_PRODUCTS = [
         rating: 4.6,
         reviewCount: 31,
         bought: 164,
-        image: "",
-        alt: "Acrylic desk organizer",
+        image: "assets/images/Acrylic_desk_organizer_on_linen_e2e2379b.png",
         featured: false,
         reviews: [
             { author: "Ethan G.", rating: 5, date: "Nov 2026", text: "Cleared half my clutter in two minutes." }
@@ -264,8 +258,7 @@ window.PAPER_PALETTE_PRODUCTS = [
         rating: 4.8,
         reviewCount: 58,
         bought: 276,
-        image: "",
-        alt: "Spiral sketchbook A5",
+        image: "assets/images/Sketchbook_and_pencil_on_tablecloth_d042faf2.png",
         featured: false,
         reviews: [
             { author: "Sana A.", rating: 5, date: "Dec 2026", text: "Takes light watercolor washes way better than I expected at this price." }
@@ -288,8 +281,7 @@ window.PAPER_PALETTE_PRODUCTS = [
         rating: 4.9,
         reviewCount: 67,
         bought: 312,
-        image: "",
-        alt: "Brass walnut fountain pen",
+        image: "assets/images/Brass_fountain_pen_on_linen_3aee19bc.png",
         featured: false,
         reviews: [
             { author: "Vikram H.", rating: 5, date: "Dec 2026", text: "Feels like a luxury gift every time I uncap it." }
@@ -312,8 +304,7 @@ window.PAPER_PALETTE_PRODUCTS = [
         rating: 4.9,
         reviewCount: 48,
         bought: 325,
-        image: "",
-        alt: "Pastel washi tape set",
+        image: "assets/images/Pastel_washi_tape_set_arranged_50fc97dc.png",
         featured: false,
         reviews: [
             { author: "Meera J.", rating: 5, date: "Dec 2026", text: "The lavender roll is adorable and peels off cleanly without tearing." }
@@ -336,8 +327,7 @@ window.PAPER_PALETTE_PRODUCTS = [
         rating: 4.8,
         reviewCount: 39,
         bought: 280,
-        image: "",
-        alt: "Botanical die-cut sticker pack",
+        image: "assets/images/Stickers_on_linen_tablecloth_079df8ad.png",
         featured: false,
         reviews: [
             { author: "Zoe P.", rating: 5, date: "Nov 2026", text: "Zero shiny glare and the line art looks genuinely hand-drawn." }
@@ -360,8 +350,7 @@ window.PAPER_PALETTE_PRODUCTS = [
         rating: 4.7,
         reviewCount: 34,
         bought: 196,
-        image: "",
-        alt: "Brass scissors and clips kit",
+        image: "assets/images/Brass_scissors_and_clips_kit_9b01cace.png",
         featured: false,
         reviews: [
             { author: "Nikhil R.", rating: 5, date: "Dec 2026", text: "Cuts cleanly through thick cardstock and the little tin keeps clips off the floor." }
@@ -384,8 +373,7 @@ window.PAPER_PALETTE_PRODUCTS = [
         rating: 4.6,
         reviewCount: 27,
         bought: 218,
-        image: "",
-        alt: "Minimal glue and correction set",
+        image: "assets/images/Minimal_glue_and_correction_set_4a5e4dfe.png",
         featured: false,
         reviews: [
             { author: "Sofia D.", rating: 5, date: "Nov 2026", text: "The tape runner glides smoothly and leaves zero glue lumps." }
