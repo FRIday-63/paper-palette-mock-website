@@ -23,7 +23,3 @@ The **design, visual direction, layout concepts, feature ideas, and brand feel**
 - **Cart (`cart.html`):** Persistent `localStorage` cart synced across every page with live badge count, quantity controls, remove/clear actions, free shipping over `$35`, and mock demo checkout.
 - **Account (`auth.html`):** Demo Sign In / Create Account flow stored locally in the browser (`localStorage`).
 - **About (`about.html`) & Contact (`contact.html`):** Brand story, core values, and a mock contact form.
-
-## Running Locally
-
-Open `index.html` directly in a browser or serve the folder with VS Code's **Live Server** extension.
