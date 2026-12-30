@@ -1,4 +1,4 @@
-// Single source of truth for all Paper Palette products
+// Single source of truth for all The Paper Palette products
 window.PAPER_PALETTE_PRODUCTS = [
     {
         id: "1",
@@ -305,7 +305,7 @@ window.PAPER_PALETTE_PRODUCTS = [
         highlights: [
             "6 coordinated rolls (15mm × 5m each)",
             "Repositionable, tear-by-hand rice paper",
-            "Matches the Paper Palette color scheme"
+            "Matches The Paper Palette color scheme"
         ],
         price: 10,
         oldPrice: 14,

@@ -1,4 +1,4 @@
-// Paper Palette — shared interactivity across all pages
+// The Paper Palette — shared interactivity across all pages
 const CART_KEY = "paperPaletteCart";
 const USER_KEY = "paperPaletteUser";
 const PRODUCTS = window.PAPER_PALETTE_PRODUCTS || [];
@@ -44,15 +44,245 @@ const addToCart = (id, qty = 1) => {
 // Always sync navbar Cart badge on load
 updateCartBadge();
 
-// Global click handler for Add to Cart buttons + clickable product cards
+// Shared product detail renderer (used by both the in-page expanding modal & standalone product.html)
+const renderProductContent = (product, { includeBack = false, includeRelated = false } = {}) => {
+    if (!product || !H) return "";
+    const savings = Math.max(0, product.oldPrice - product.price);
+    const stars = H.renderStars(product.rating);
+
+    const highlightsHtml = product.highlights
+        .map((h) => `<li>${H.escapeHtml(h)}</li>`)
+        .join("");
+
+    const reviewsHtml = product.reviews
+        .map(
+            (r) => `
+            <article class="review-card">
+                <div class="review-head">
+                    <strong>${H.escapeHtml(r.author)}</strong>
+                    <span class="review-date">${H.escapeHtml(r.date)}</span>
+                </div>
+                <div class="stars" aria-label="${r.rating} out of 5 stars">${H.renderStars(r.rating)}</div>
+                <p>${H.escapeHtml(r.text)}</p>
+            </article>
+        `
+        )
+        .join("");
+
+    const relatedHtml = includeRelated
+        ? `<section class="related-section">
+                <h2>You Might Also Like</h2>
+                <div class="product-grid">
+                    ${PRODUCTS.filter((p) => p.id !== product.id && p.category === product.category)
+                        .concat(PRODUCTS.filter((p) => p.id !== product.id && p.category !== product.category))
+                        .slice(0, 4)
+                        .map((p) => H.renderCard(p))
+                        .join("")}
+                </div>
+            </section>`
+        : "";
+
+    const backHtml = includeBack
+        ? `<a href="shop.html?category=${encodeURIComponent(product.category)}" class="back-link">&larr; Back to ${H.escapeHtml(product.categoryLabel)}</a>`
+        : "";
+
+    return `
+        ${backHtml}
+        <div class="detail-layout">
+            <div class="detail-media">
+                ${H.renderMedia(product, "detail-img")}
+            </div>
+
+            <div class="detail-info">
+                <span class="detail-cat">${H.escapeHtml(product.categoryLabel)}</span>
+                <${includeBack ? "h1" : "h2"}>${H.escapeHtml(product.name)}</${includeBack ? "h1" : "h2"}>
+                <div class="product-meta detail-meta">
+                    <span class="stars" aria-label="${product.rating} out of 5 stars">${stars}</span>
+                    <span class="rating-num">${product.rating.toFixed(1)} (${product.reviewCount} reviews)</span>
+                    <span class="meta-dot" aria-hidden="true">&middot;</span>
+                    <span class="bought-count">${product.bought} bought</span>
+                </div>
+
+                <div class="detail-price-row">
+                    <span class="detail-price"><del class="old-price">$${product.oldPrice.toFixed(2)}</del> $${product.price.toFixed(2)}</span>
+                    ${savings > 0 ? `<span class="save-badge">Save $${savings.toFixed(0)}</span>` : ""}
+                </div>
+
+                <p class="detail-desc">${H.escapeHtml(product.description)}</p>
+
+                <ul class="detail-highlights">${highlightsHtml}</ul>
+
+                <div class="detail-actions">
+                    <div class="qty-control" aria-label="Quantity">
+                        <button type="button" class="qty-minus" aria-label="Decrease quantity">&minus;</button>
+                        <span class="detail-qty-value">1</span>
+                        <button type="button" class="qty-plus" aria-label="Increase quantity">+</button>
+                    </div>
+                    <button type="button" class="cta-btn add-to-cart detail-add-btn" data-id="${product.id}">Add to Cart</button>
+                </div>
+            </div>
+        </div>
+
+        <section class="reviews-section">
+            <h2>Customer Reviews</h2>
+            <div class="reviews-grid">${reviewsHtml}</div>
+        </section>
+
+        ${relatedHtml}
+    `;
+};
+
+const bindQtyControls = (scope) => {
+    const qtyEl = scope.querySelector(".detail-qty-value");
+    if (!qtyEl) return;
+    let qty = 1;
+    scope.querySelector(".qty-minus")?.addEventListener("click", () => {
+        qty = Math.max(1, qty - 1);
+        qtyEl.textContent = String(qty);
+    });
+    scope.querySelector(".qty-plus")?.addEventListener("click", () => {
+        qty = Math.min(20, qty + 1);
+        qtyEl.textContent = String(qty);
+    });
+};
+
+// In-page GPU-accelerated expanding product modal (zero page reload, zero flash!)
+let activeModal = null;
+let lastSourceCard = null;
+let modalCloseTimer = null;
+
+const getFlipTransform = (card, sheet) => {
+    const src = card.getBoundingClientRect();
+    const dst = sheet.getBoundingClientRect();
+    const dx = src.left - dst.left + (src.width - dst.width) / 2;
+    const dy = src.top - dst.top + (src.height - dst.height) / 2;
+    const sx = Math.max(0.15, Math.min(1, src.width / dst.width));
+    const sy = Math.max(0.15, Math.min(1, src.height / dst.height));
+    return `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`;
+};
+
+const closeProductModal = ({ fromPopState = false } = {}) => {
+    if (!activeModal) return;
+    const modal = activeModal;
+    const sheet = modal.querySelector(".product-modal-sheet");
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    activeModal = null;
+
+    clearTimeout(modalCloseTimer);
+    if (!fromPopState && new URLSearchParams(window.location.search).has("item")) {
+        history.back();
+    }
+
+    const finish = () => {
+        modal.remove();
+        document.body.classList.remove("modal-open");
+        if (lastSourceCard && document.body.contains(lastSourceCard)) {
+            lastSourceCard.focus({ preventScroll: true });
+        }
+        lastSourceCard = null;
+    };
+
+    if (reduced) {
+        finish();
+        return;
+    }
+
+    if (lastSourceCard && document.body.contains(lastSourceCard)) {
+        sheet.style.transform = getFlipTransform(lastSourceCard, sheet);
+    } else {
+        sheet.style.transform = "scale(0.94)";
+    }
+    sheet.style.opacity = "0";
+    modal.classList.remove("is-open");
+    modalCloseTimer = setTimeout(finish, 280);
+};
+
+const openProductModal = (productId, sourceCard = null, { pushHistory = true } = {}) => {
+    const product = PRODUCTS.find((p) => p.id === String(productId));
+    if (!product || !H) return;
+
+    // Close any open modal instantly before opening a new one
+    if (activeModal) {
+        activeModal.remove();
+        activeModal = null;
+    }
+    clearTimeout(modalCloseTimer);
+
+    lastSourceCard = sourceCard;
+    const modal = document.createElement("div");
+    modal.className = "product-modal";
+    modal.setAttribute("role", "dialog");
+    modal.setAttribute("aria-modal", "true");
+    modal.setAttribute("aria-label", product.name);
+    modal.innerHTML = `
+        <div class="product-modal-backdrop" data-close-modal="true"></div>
+        <div class="product-modal-sheet">
+            <button type="button" class="product-modal-close" data-close-modal="true" aria-label="Close">&times;</button>
+            <div class="product-modal-body">
+                ${renderProductContent(product, { includeBack: false, includeRelated: false })}
+                <div class="modal-fullpage-link">
+                    <a href="product.html?id=${encodeURIComponent(product.id)}">Open standalone page &nearr;</a>
+                </div>
+            </div>
+        </div>
+    `;
+    document.body.appendChild(modal);
+    document.body.classList.add("modal-open");
+    bindQtyControls(modal);
+    activeModal = modal;
+
+    const sheet = modal.querySelector(".product-modal-sheet");
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    if (!reduced && sourceCard) {
+        sheet.style.transition = "none";
+        sheet.style.transform = getFlipTransform(sourceCard, sheet);
+        sheet.style.opacity = "0.55";
+        void sheet.offsetWidth; // flush layout for FLIP animation
+        sheet.style.transition = "";
+    }
+
+    requestAnimationFrame(() => {
+        modal.classList.add("is-open");
+        sheet.style.transform = "translate(0, 0) scale(1)";
+        sheet.style.opacity = "1";
+        modal.querySelector(".product-modal-close")?.focus({ preventScroll: true });
+    });
+
+    if (pushHistory) {
+        const url = new URL(window.location.href);
+        url.searchParams.set("item", product.id);
+        history.pushState({ productModal: product.id }, "", url);
+    }
+};
+
+window.addEventListener("popstate", () => {
+    const itemId = new URLSearchParams(window.location.search).get("item");
+    if (!itemId && activeModal) {
+        closeProductModal({ fromPopState: true });
+    } else if (itemId && !activeModal) {
+        openProductModal(itemId, null, { pushHistory: false });
+    }
+});
+
+// Global click handler for Add to Cart, modal close, and clickable product cards
 document.addEventListener("click", (event) => {
+    const closeTarget = event.target.closest("[data-close-modal]");
+    if (closeTarget) {
+        closeProductModal();
+        return;
+    }
+
     const addBtn = event.target.closest(".add-to-cart");
     if (addBtn) {
         event.stopPropagation();
         event.preventDefault();
         const id = addBtn.dataset.id;
-        const qtyInput = document.querySelector("#detail-qty");
-        const qty = addBtn.id === "detail-add-btn" && qtyInput ? Math.max(1, parseInt(qtyInput.textContent, 10) || 1) : 1;
+        const container = addBtn.closest(".detail-info");
+        const qtyEl = container ? container.querySelector(".detail-qty-value") : null;
+        const qty = addBtn.classList.contains("detail-add-btn") && qtyEl
+            ? Math.max(1, parseInt(qtyEl.textContent, 10) || 1)
+            : 1;
         addToCart(id, qty);
 
         const orig = addBtn.dataset.origLabel || addBtn.textContent;
@@ -69,17 +299,27 @@ document.addEventListener("click", (event) => {
 
     const card = event.target.closest(".product-card--clickable");
     if (card && card.dataset.productId) {
-        window.location.href = `product.html?id=${encodeURIComponent(card.dataset.productId)}`;
+        openProductModal(card.dataset.productId, card);
     }
 });
 
 document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && activeModal) {
+        closeProductModal();
+        return;
+    }
     if (event.key !== "Enter") return;
     const card = event.target.closest(".product-card--clickable");
     if (card && card.dataset.productId) {
-        window.location.href = `product.html?id=${encodeURIComponent(card.dataset.productId)}`;
+        openProductModal(card.dataset.productId, card);
     }
 });
+
+// Open item modal directly if URL already has ?item=...
+const initialItem = new URLSearchParams(window.location.search).get("item");
+if (initialItem && !document.querySelector("#product-detail")) {
+    openProductModal(initialItem, null, { pushHistory: false });
+}
 
 // --- Auth indicator (localStorage mock user) ---
 const readUser = () => {
@@ -157,101 +397,16 @@ if (shopGrid && H) {
     applyFilter(urlCategory);
 }
 
-// --- Product Detail page ---
+// --- Standalone Product Detail page (product.html?id=...) ---
 const detailContainer = document.querySelector("#product-detail");
 if (detailContainer && H) {
     const productId = new URLSearchParams(window.location.search).get("id");
     const product = PRODUCTS.find((p) => p.id === productId) || PRODUCTS[0];
 
     if (product) {
-        document.title = `${product.name} — PAPER PALETTE`;
-        const savings = Math.max(0, product.oldPrice - product.price);
-        const stars = H.renderStars(product.rating);
-
-        const highlightsHtml = product.highlights
-            .map((h) => `<li>${H.escapeHtml(h)}</li>`)
-            .join("");
-
-        const reviewsHtml = product.reviews
-            .map(
-                (r) => `
-                <article class="review-card">
-                    <div class="review-head">
-                        <strong>${H.escapeHtml(r.author)}</strong>
-                        <span class="review-date">${H.escapeHtml(r.date)}</span>
-                    </div>
-                    <div class="stars" aria-label="${r.rating} out of 5 stars">${H.renderStars(r.rating)}</div>
-                    <p>${H.escapeHtml(r.text)}</p>
-                </article>
-            `
-            )
-            .join("");
-
-        const related = PRODUCTS.filter((p) => p.id !== product.id && p.category === product.category)
-            .concat(PRODUCTS.filter((p) => p.id !== product.id && p.category !== product.category))
-            .slice(0, 4);
-
-        detailContainer.innerHTML = `
-            <a href="shop.html?category=${encodeURIComponent(product.category)}" class="back-link">&larr; Back to ${H.escapeHtml(product.categoryLabel)}</a>
-
-            <div class="detail-layout">
-                <div class="detail-media">
-                    ${H.renderMedia(product, "detail-img")}
-                </div>
-
-                <div class="detail-info">
-                    <span class="detail-cat">${H.escapeHtml(product.categoryLabel)}</span>
-                    <h1>${H.escapeHtml(product.name)}</h1>
-                    <div class="product-meta detail-meta">
-                        <span class="stars" aria-label="${product.rating} out of 5 stars">${stars}</span>
-                        <span class="rating-num">${product.rating.toFixed(1)} (${product.reviewCount} reviews)</span>
-                        <span class="meta-dot" aria-hidden="true">&middot;</span>
-                        <span class="bought-count">${product.bought} bought</span>
-                    </div>
-
-                    <div class="detail-price-row">
-                        <span class="detail-price"><del class="old-price">$${product.oldPrice.toFixed(2)}</del> $${product.price.toFixed(2)}</span>
-                        ${savings > 0 ? `<span class="save-badge">Save $${savings.toFixed(0)}</span>` : ""}
-                    </div>
-
-                    <p class="detail-desc">${H.escapeHtml(product.description)}</p>
-
-                    <ul class="detail-highlights">${highlightsHtml}</ul>
-
-                    <div class="detail-actions">
-                        <div class="qty-control" aria-label="Quantity">
-                            <button type="button" id="qty-minus" aria-label="Decrease quantity">&minus;</button>
-                            <span id="detail-qty">1</span>
-                            <button type="button" id="qty-plus" aria-label="Increase quantity">+</button>
-                        </div>
-                        <button type="button" id="detail-add-btn" class="cta-btn add-to-cart" data-id="${product.id}">Add to Cart</button>
-                    </div>
-                </div>
-            </div>
-
-            <section class="reviews-section">
-                <h2>Customer Reviews</h2>
-                <div class="reviews-grid">${reviewsHtml}</div>
-            </section>
-
-            <section class="related-section">
-                <h2>You Might Also Like</h2>
-                <div class="product-grid">
-                    ${related.map((p) => H.renderCard(p)).join("")}
-                </div>
-            </section>
-        `;
-
-        let qty = 1;
-        const qtyEl = detailContainer.querySelector("#detail-qty");
-        detailContainer.querySelector("#qty-minus")?.addEventListener("click", () => {
-            qty = Math.max(1, qty - 1);
-            qtyEl.textContent = String(qty);
-        });
-        detailContainer.querySelector("#qty-plus")?.addEventListener("click", () => {
-            qty = Math.min(20, qty + 1);
-            qtyEl.textContent = String(qty);
-        });
+        document.title = `${product.name} — THE PAPER PALETTE`;
+        detailContainer.innerHTML = renderProductContent(product, { includeBack: true, includeRelated: true });
+        bindQtyControls(detailContainer);
     }
 }
 
@@ -267,7 +422,7 @@ if (cartRoot && H) {
             cartRoot.innerHTML = `
                 <div class="cart-empty">
                     <h2>Order placed!</h2>
-                    <p>This is a mock storefront — no real payment was charged. Thank you for exploring Paper Palette!</p>
+                    <p>This is a mock storefront — no real payment was charged. Thank you for exploring The Paper Palette!</p>
                     <a href="shop.html" class="cta-btn">Continue Shopping</a>
                 </div>
             `;

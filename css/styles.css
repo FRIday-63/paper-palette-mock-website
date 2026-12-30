@@ -2,6 +2,7 @@
      --bg: #FFF8EB;
      --surface: #fffdf9;
      --ink: #26211c;
+     --charcoal-soft: #303030;
      --muted: #303030;
      --accent: #F28B82;
      --accent-dark: #a3442e;
@@ -87,6 +88,48 @@ header.is-top .nav-btn{
 header.is-top .nav-btn:hover{
     background-color: var(--bg);
     color: var(--ink);
+}
+
+/* Inverted lighter charcoal navbar & connected slide-out drawer on all subpages (except home) */
+header.subpage-header{
+    background-color: var(--charcoal-soft);
+    border-bottom-color: rgba(255, 248, 235, 0.16);
+    color: var(--bg);
+}
+
+header.subpage-header .menu-toggle:hover{
+    background-color: rgba(255, 248, 235, 0.14);
+}
+
+header.subpage-header .menu-toggle span{
+    background-color: var(--bg);
+}
+
+header.subpage-header .nav-btn{
+    background-color: var(--bg);
+    color: var(--charcoal-soft);
+    border-color: transparent;
+}
+
+header.subpage-header .nav-btn:hover{
+    background-color: var(--lavender);
+    color: var(--ink);
+}
+
+header.subpage-header .nav-icon-btn.is-logged-in::after{
+    border-color: var(--charcoal-soft);
+}
+
+header.subpage-header .nav-links{
+    background-color: var(--charcoal-soft);
+    color: var(--bg);
+    border-right-color: rgba(255, 248, 235, 0.16);
+    box-shadow: 6px 0 24px rgba(0, 0, 0, 0.22);
+}
+
+header.subpage-header .nav-links a:hover,
+header.subpage-header .nav-links a.active{
+    color: var(--lavender);
 }
 
 nav{
@@ -1470,4 +1513,209 @@ footer {
     .auth-card{
         padding: 1.5rem 1.25rem;
     }
+}
+
+/* === Smooth Page & Item Open Transitions === */
+@keyframes page-in{
+    from{
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to{
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+main{
+    animation: page-in 0.36s ease-out both;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+body.is-leaving main{
+    opacity: 0;
+    transform: translateY(-8px);
+}
+
+.product-card img{
+    transition: transform 0.35s ease;
+}
+
+.product-card:hover img{
+    transform: scale(1.04);
+}
+
+.product-card--clickable:active{
+    transform: scale(0.98);
+}
+
+.detail-layout{
+    animation: page-in 0.42s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce){
+    main,
+    .detail-layout{
+        animation: none;
+    }
+}
+
+/* In-page GPU-accelerated expanding product modal (zero page reload!) */
+body.modal-open{
+    overflow: hidden;
+}
+
+.product-modal{
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem;
+}
+
+.product-modal-backdrop{
+    position: absolute;
+    inset: 0;
+    background-color: rgba(38, 33, 28, 0.44);
+    backdrop-filter: blur(4px);
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+.product-modal.is-open .product-modal-backdrop{
+    opacity: 1;
+}
+
+.product-modal-sheet{
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 960px;
+    max-height: 90vh;
+    overflow-y: auto;
+    background-color: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    box-shadow: 0 24px 64px rgba(38, 33, 28, 0.28);
+    padding: 2rem;
+    transform-origin: center center;
+    transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
+    will-change: transform, opacity;
+}
+
+.product-modal-sheet .detail-layout{
+    animation: none;
+}
+
+.product-modal-sheet .detail-info h2{
+    font-size: clamp(1.65rem, 3vw, 2.2rem);
+    margin-bottom: 0.6rem;
+}
+
+.product-modal-sheet .reviews-section{
+    padding-top: 2.25rem;
+}
+
+.product-modal-body{
+    clear: both;
+}
+
+.product-modal-close{
+    position: sticky;
+    top: 0;
+    float: right;
+    z-index: 2;
+    width: 38px;
+    height: 38px;
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    background-color: var(--surface);
+    color: var(--ink);
+    font-size: 1.5rem;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin: -0.5rem -0.5rem 0.5rem 0.5rem;
+    transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+.product-modal-close:hover{
+    background-color: var(--lavender);
+    transform: rotate(90deg);
+}
+
+.modal-fullpage-link{
+    margin-top: 1.75rem;
+    text-align: center;
+    font-family: var(--font-typewriter);
+    font-size: 0.85rem;
+}
+
+.modal-fullpage-link a{
+    color: var(--muted);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.modal-fullpage-link a:hover{
+    color: var(--lavender-dark);
+}
+
+@media (max-width: 600px){
+    .product-modal{
+        padding: 0.75rem;
+    }
+
+    .product-modal-sheet{
+        padding: 1.25rem;
+        border-radius: 18px;
+        max-height: 92vh;
+    }
+}
+
+/* === Theme-Matched Scrollbars (main page & expanding product sheets) === */
+html,
+.product-modal-sheet{
+    scrollbar-width: thin;
+    scrollbar-color: var(--lavender) var(--bg);
+}
+
+html::-webkit-scrollbar{
+    width: 10px;
+}
+
+html::-webkit-scrollbar-track{
+    background: var(--bg);
+}
+
+html::-webkit-scrollbar-thumb{
+    background-color: var(--lavender);
+    border-radius: 999px;
+    border: 2px solid var(--bg);
+}
+
+html::-webkit-scrollbar-thumb:hover{
+    background-color: var(--lavender-dark);
+}
+
+.product-modal-sheet::-webkit-scrollbar{
+    width: 8px;
+}
+
+.product-modal-sheet::-webkit-scrollbar-track{
+    background: transparent;
+    margin: 14px 0;
+}
+
+.product-modal-sheet::-webkit-scrollbar-thumb{
+    background-color: var(--lavender);
+    border-radius: 999px;
+    border: 2px solid var(--bg);
+}
+
+.product-modal-sheet::-webkit-scrollbar-thumb:hover{
+    background-color: var(--lavender-dark);
 }
